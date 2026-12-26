@@ -40,6 +40,14 @@
 
    (Либо вручную: **New + → Web Service** → репозиторий → команды те же.)
 
+   Если не хотите связывать GitHub с Render: создайте **публичный**
+   репозиторий и на Render выберите **New + → Web Service → Public Git
+   repository** → вставьте URL репозитория. Тогда задайте настройки вручную:
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `python main.py`
+   - Environment: `BOT_TOKEN`, `BOT_MODE=webhook`
+   - Health Check Path: `/healthz`
+
 3. В настройках сервиса → **Environment** задайте:
    - `BOT_TOKEN` — токен из шага 0.
 
