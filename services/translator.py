@@ -73,6 +73,35 @@ _SORTED_KEYS = sorted(DICTIONARY, key=len, reverse=True)
 _CJK_RE = re.compile(r"[\u4e00-\u9fff]+")
 _GOOGLE_URL = "https://translate.googleapis.com/translate_a/single"
 
+# Латинские названия брендов → китайские (для поиска по китайским источникам)
+BRAND_ALIASES = {
+    "audi": "奥迪", "bmw": "宝马", "byd": "比亚迪", "mercedes": "奔驰",
+    "benz": "奔驰", "honda": "本田", "toyota": "丰田", "volkswagen": "大众",
+    "vw": "大众", "geely": "吉利", "chery": "奇瑞", "changan": "长安",
+    "nio": "蔚来", "zeekr": "极氪", "xpeng": "小鹏", "li auto": "理想",
+    "lixiang": "理想", "haval": "哈弗", "gwm": "长城", "tank": "坦克",
+    "hongqi": "红旗", "exeed": "星途", "volvo": "沃尔沃", "mazda": "马自达",
+    "nissan": "日产", "ford": "福特", "buick": "别克", "cadillac": "凯迪拉克",
+    "lexus": "雷克萨斯", "porsche": "保时捷", "land rover": "路虎",
+    "landrover": "路虎", "jaguar": "捷豹", "tesla": "特斯拉", "kia": "起亚",
+    "hyundai": "现代", "subaru": "斯巴鲁", "skoda": "斯柯达", "peugeot": "标致",
+    "citroen": "雪铁龙", "renault": "雷诺", "mitsubishi": "三菱",
+    "magotan": "迈腾", "passat": "帕萨特", "camry": "凯美瑞", "accord": "雅阁",
+    "a6l": "奥迪A6L", "a4l": "奥迪A4L", "song plus": "宋PLUS", "songplus": "宋PLUS",
+    "tiggo": "瑞虎", "xingyue": "星越",
+}
+
+_SORTED_ALIASES = sorted(BRAND_ALIASES, key=len, reverse=True)
+
+
+def normalize_search_query(text: str) -> str:
+    """Заменить латинские названия брендов/моделей китайскими для поиска."""
+    result = " " + text.lower() + " "
+    for alias in _SORTED_ALIASES:
+        if alias in result:
+            result = result.replace(alias, BRAND_ALIASES[alias])
+    return " ".join(result.split())
+
 
 class Translator:
     """Перевод zh → ru: словарь + опциональный бесплатный API."""

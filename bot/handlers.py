@@ -30,10 +30,10 @@ from aiogram.types import (
 from aiogram.utils.keyboard import InlineKeyboardBuilder
 
 import config
-from parsers import create_parser
-from parsers.base import Car, CarParser
+from parsers import create_parser, create_search_parser
+from parsers.base import Car, CarFilters, CarParser
 from services.calculator import calc_turnkey, format_cny, format_money
-from services.translator import Translator
+from services.translator import Translator, normalize_search_query
 
 logger = logging.getLogger(__name__)
 
@@ -53,10 +53,25 @@ class CalcStates(StatesGroup):
     choosing_age = State()
 
 
+class SearchStates(StatesGroup):
+    waiting_query = State()
+
+
 class OrderStates(StatesGroup):
     name = State()
     phone = State()
     confirm = State()
+
+
+# Машины, найденные поиском по сайтам (в демо-каталоге их нет)
+_car_registry: Dict[str, Car] = {}
+
+
+async def get_car_by_id(car_id: str) -> Optional[Car]:
+    """Сначала реестр найденных машин, затем демо-каталог."""
+    if car_id in _car_registry:
+        return _car_registry[car_id]
+    return await parser.get_car(car_id)
 
 
 # ---------------------------------------------------------------------------
@@ -100,9 +115,9 @@ class ConfirmCb(CallbackData, prefix="confirm"):
 def main_menu_kb() -> ReplyKeyboardMarkup:
     return ReplyKeyboardMarkup(
         keyboard=[
-            [KeyboardButton(text="🚗 Каталог"), KeyboardButton(text="💰 Рассчитать")],
-            [KeyboardButton(text="📝 Заявка"), KeyboardButton(text="📊 Курс и ставки")],
-            [KeyboardButton(text="❓ Помощь")],
+            [KeyboardButton(text="🚗 Каталог"), KeyboardButton(text="🔍 Поиск по сайтам")],
+            [KeyboardButton(text="💰 Рассчитать"), KeyboardButton(text="📝 Заявка")],
+            [KeyboardButton(text="📊 Курс и ставки"), KeyboardButton(text="❓ Помощь")],
         ],
         resize_keyboard=True,
     )
@@ -295,10 +310,12 @@ async def cmd_help(message: Message, state: FSMContext) -> None:
     text = (
         "❓ <b>Как пользоваться ботом</b>\n\n"
         "🚗 <b>Каталог</b> — список автомобилей и их карточки.\n"
+        "🔍 <b>Поиск по сайтам</b> — реальные объявления с Autohome, PCauto "
+        "и Che168 по марке, году, пробегу и цене.\n"
         "💰 <b>Рассчитать</b> — расчёт «под ключ» для выбранной машины.\n"
         "📝 <b>Заявка</b> — оставить заявку, менеджер свяжется с вами.\n"
         "📊 <b>Курс и ставки</b> — параметры текущего расчёта.\n\n"
-        "Команды: /start, /catalog, /calc, /order, /rates, /help, /cancel"
+        "Команды: /start, /catalog, /search, /calc, /order, /rates, /help, /cancel"
     )
     await message.answer(text, reply_markup=main_menu_kb())
 
@@ -353,7 +370,7 @@ async def catalog_page(cb: CallbackQuery, callback_data: CatalogPageCb) -> None:
 
 @router.callback_query(CarCb.filter())
 async def car_card(cb: CallbackQuery, callback_data: CarCb) -> None:
-    car = await parser.get_car(callback_data.car_id)
+    car = await get_car_by_id(callback_data.car_id)
     await cb.answer()
     if car is None:
         if cb.message:
@@ -368,7 +385,7 @@ async def car_card(cb: CallbackQuery, callback_data: CarCb) -> None:
 @router.callback_query(CalcCb.filter())
 async def calc_from_card(cb: CallbackQuery, callback_data: CalcCb) -> None:
     await cb.answer()
-    car = await parser.get_car(callback_data.car_id)
+    car = await get_car_by_id(callback_data.car_id)
     if car is None:
         if cb.message:
             await cb.message.answer("Автомобиль не найден 🤷")
@@ -402,12 +419,125 @@ async def calc_choose_age(cb: CallbackQuery, callback_data: AgeCb,
                           state: FSMContext) -> None:
     await state.clear()
     await cb.answer()
-    car = await parser.get_car(callback_data.car_id)
+    car = await get_car_by_id(callback_data.car_id)
     if car is None:
         if cb.message:
             await cb.message.answer("Автомобиль не найден 🤷")
         return
     await send_breakdown(cb.message, car, callback_data.age)
+
+
+# ---------------------------------------------------------------------------
+# Поиск по реальным китайским сайтам (autohome / pcauto / che168)
+# ---------------------------------------------------------------------------
+SOURCE_LABELS = {"autohome": "Autohome", "pcauto": "PCauto", "che168": "Che168"}
+
+_QUERY_YEAR_RANGE = re.compile(r"((?:19|20)\d{2})\s*[-–—]\s*((?:19|20)\d{2})")
+_QUERY_YEARS = re.compile(r"(?:19|20)\d{2}")
+_QUERY_MILEAGE = re.compile(r"(?:до\s*)?(\d[\d\s]{0,8})\s*(тыс\.?\s*)?км", re.IGNORECASE)
+_QUERY_PRICE = re.compile(
+    r"(до|от)\s*(\d[\d\s]*)\s*(тыс\.?)?\s*(万|юан|¥)?", re.IGNORECASE)
+_QUERY_NOISE = re.compile(
+    r"(?i)\b(?:до|от|год|года|годов|г\.|км|тыс|юаней|юань|юани|юан|цена|цене|"
+    r"пробег|машина|авто|автомобиль|ищу|поиск|купить|недорого|б/у|бу)\b")
+
+
+def parse_query(text: str) -> CarFilters:
+    """Разобрать свободный запрос пользователя в фильтры."""
+    filters = CarFilters()
+    t = normalize_search_query(text)
+    m = _QUERY_YEAR_RANGE.search(t)
+    if m:
+        filters.year_from, filters.year_to = int(m.group(1)), int(m.group(2))
+    else:
+        years = sorted({int(y) for y in _QUERY_YEARS.findall(t)})
+        if years:
+            filters.year_from = years[0]
+    m = _QUERY_MILEAGE.search(t)
+    if m:
+        km = int(re.sub(r"\s", "", m.group(1)))
+        if m.group(2):
+            km *= 1000
+        filters.mileage_max_km = km
+    for m in _QUERY_PRICE.finditer(t):
+        value = int(re.sub(r"\s", "", m.group(2)))
+        if m.group(4) == "万":
+            value *= 10_000
+        elif m.group(3):
+            value *= 1000
+        if m.group(1).lower() == "до":
+            filters.price_max_cny = value
+        else:
+            filters.price_min_cny = value
+    rest = _QUERY_YEARS.sub(" ", t)
+    rest = _QUERY_MILEAGE.sub(" ", rest)
+    rest = _QUERY_PRICE.sub(" ", rest)
+    words = [w for w in _QUERY_NOISE.sub(" ", rest).split() if len(w) > 1]
+    if words:
+        filters.brand = words[0]
+        if len(words) > 1:
+            filters.model = " ".join(words[1:3])
+    return filters
+
+
+@router.message(Command("search"))
+@router.message(F.text == "🔍 Поиск по сайтам")
+async def cmd_search(message: Message, state: FSMContext) -> None:
+    await state.set_state(SearchStates.waiting_query)
+    await message.answer(
+        "🔍 <b>Поиск по китайским сайтам</b>\n"
+        "<i>Autohome · PCauto · Che168</i>\n\n"
+        "Напишите одним сообщением, что ищем:\n"
+        "• марка и модель: <b>Audi A6L</b> или <b>比亚迪</b>\n"
+        "• год: <b>2020-2023</b> или <b>от 2021</b>\n"
+        "• пробег: <b>до 50000 км</b>\n"
+        "• цена: <b>до 300000 юаней</b> / <b>от 100000 юаней</b>\n\n"
+        "Пример: <i>Audi A6L 2020-2023 до 50000 км до 300000 юаней</i>\n"
+        "Или просто отправьте марку — найду всё подходящее.",
+    )
+
+
+@router.message(SearchStates.waiting_query)
+async def search_query(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    query = (message.text or "").strip() or "все"
+    filters = parse_query(query)
+    wait_msg = await message.answer(
+        f"🔎 Ищу: <b>{filters.summary_ru()}</b>…\n"
+        "Обычно занимает 10–30 секунд (три площадки).")
+    search_parser = create_search_parser()
+    cars, statuses = await search_parser.search(filters)
+
+    status_lines = [
+        f"• {SOURCE_LABELS.get(name, name)}: {status}"
+        for name, status in statuses.items()
+    ]
+    if not cars:
+        await wait_msg.edit_text(
+            "😔 По заданным фильтрам ничего не найдено.\n\n"
+            "Статусы источников:\n" + "\n".join(status_lines) +
+            "\n\nПопробуйте смягчить фильтры или указать только марку.")
+        return
+
+    for car in cars:
+        _car_registry[car.id] = car
+
+    builder = InlineKeyboardBuilder()
+    for car in cars[:20]:
+        label = f"{SOURCE_LABELS.get(car.source_name, car.source_name)} · " \
+                f"{car.name_cn} — {format_cny(car.price_cny)}"
+        builder.button(text=label[:64], callback_data=CarCb(car_id=car.id, back_page=0))
+    builder.adjust(1)
+    text = (
+        f"🔎 <b>Найдено: {len(cars)}</b> "
+        f"(фильтры: {filters.summary_ru()})\n\n" +
+        "\n".join(status_lines) +
+        "\n\nНажмите на автомобиль для карточки и расчёта:"
+    )
+    try:
+        await wait_msg.edit_text(text, reply_markup=builder.as_markup())
+    except Exception:
+        await message.answer(text, reply_markup=builder.as_markup())
 
 
 # ---------------------------------------------------------------------------
@@ -462,7 +592,7 @@ async def order_phone(message: Message, state: FSMContext) -> None:
     await state.update_data(phone=text)
     await state.set_state(OrderStates.confirm)
     data = await state.get_data()
-    car = await parser.get_car(data.get("car_id")) if data.get("car_id") else None
+    car = await get_car_by_id(data.get("car_id")) if data.get("car_id") else None
     car_name = await translator.translate(car.name_cn) if car else "не выбран"
     lines = [
         "Проверьте данные заявки:",
@@ -501,7 +631,7 @@ async def order_confirm(cb: CallbackQuery, callback_data: ConfirmCb,
         return
     data = await state.get_data()
     await state.clear()
-    car = await parser.get_car(data.get("car_id")) if data.get("car_id") else None
+    car = await get_car_by_id(data.get("car_id")) if data.get("car_id") else None
     order = {
         "created_at": datetime.now().isoformat(timespec="seconds"),
         "user_id": cb.from_user.id,
@@ -553,6 +683,7 @@ async def unknown(message: Message, state: FSMContext) -> None:
 
 MENU_ACTIONS: Dict[str, Callable] = {
     "🚗 Каталог": cmd_catalog,
+    "🔍 Поиск по сайтам": cmd_search,
     "💰 Рассчитать": cmd_calc,
     "📝 Заявка": cmd_order,
     "📊 Курс и ставки": cmd_rates,
