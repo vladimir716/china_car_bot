@@ -1,0 +1,162 @@
+[
+  {
+    "id": "byd-song-plus-dmi",
+    "brand_cn": "比亚迪",
+    "model_cn": "宋PLUS DM-i",
+    "name_cn": "比亚迪 宋PLUS DM-i 荣耀版",
+    "price_cny": 158800,
+    "fuel_type": "hybrid",
+    "engine_cc": 1498,
+    "power_hp": 218,
+    "year": 2026,
+    "specs": {
+      "发动机": "1.5 л (110 л.с.) + электромотор",
+      "综合功率": "218 л.с.",
+      "纯电续航": "110 км (NEDC)",
+      "综合续航": "1090 км",
+      "变速箱": "E-CVT",
+      "驱动": "передний привод"
+    },
+    "image_url": "https://picsum.photos/seed/byd-song/800/450",
+    "russia_price_rub": 2690000
+  },
+  {
+    "id": "li-l7",
+    "brand_cn": "理想",
+    "model_cn": "L7",
+    "name_cn": "理想 L7",
+    "price_cny": 319800,
+    "fuel_type": "hybrid",
+    "engine_cc": 1496,
+    "power_hp": 449,
+    "year": 2026,
+    "specs": {
+      "发动机": "1.5 л (154 л.с., генератор)",
+      "综合功率": "449 л.с.",
+      "纯电续航": "210 км (CLTC)",
+      "综合续航": "1315 км",
+      "变速箱": "редуктор",
+      "驱动": "полный привод (два электромотора)"
+    },
+    "image_url": "https://picsum.photos/seed/liauto-l7/800/450",
+    "russia_price_rub": 7590000
+  },
+  {
+    "id": "zeekr-001",
+    "brand_cn": "极氪",
+    "model_cn": "001",
+    "name_cn": "极氪 001",
+    "price_cny": 269000,
+    "fuel_type": "ev",
+    "engine_cc": null,
+    "power_hp": 544,
+    "year": 2026,
+    "specs": {
+      "电池": "100 кВт·ч",
+      "综合功率": "544 л.с.",
+      "续航": "656 км (CLTC)",
+      "加速": "3,8 с",
+      "驱动": "полный привод (два электромотора)"
+    },
+    "image_url": "https://picsum.photos/seed/zeekr-001/800/450",
+    "russia_price_rub": 5490000
+  },
+  {
+    "id": "nio-et5",
+    "brand_cn": "蔚来",
+    "model_cn": "ET5",
+    "name_cn": "蔚来 ET5",
+    "price_cny": 328000,
+    "fuel_type": "ev",
+    "engine_cc": null,
+    "power_hp": 490,
+    "year": 2026,
+    "specs": {
+      "电池": "75 кВт·ч",
+      "综合功率": "490 л.с.",
+      "续航": "560 км (CLTC)",
+      "加速": "4,0 с",
+      "驱动": "полный привод (два электромотора)"
+    },
+    "image_url": "https://picsum.photos/seed/nio-et5/800/450",
+    "russia_price_rub": 6190000
+  },
+  {
+    "id": "geely-xingyue-l",
+    "brand_cn": "吉利",
+    "model_cn": "星越L",
+    "name_cn": "吉利 星越L",
+    "price_cny": 137700,
+    "fuel_type": "petrol",
+    "engine_cc": 1965,
+    "power_hp": 238,
+    "year": 2026,
+    "specs": {
+      "发动机": "2.0 л турбо",
+      "综合功率": "238 л.с.",
+      "变速箱": "8-АКПП",
+      "驱动": "полный привод",
+      "油耗": "8,6 л/100 км"
+    },
+    "image_url": "https://picsum.photos/seed/xingyue-l/800/450",
+    "russia_price_rub": 3490000
+  },
+  {
+    "id": "tank-300",
+    "brand_cn": "坦克",
+    "model_cn": "300",
+    "name_cn": "坦克 300",
+    "price_cny": 199800,
+    "fuel_type": "petrol",
+    "engine_cc": 1967,
+    "power_hp": 220,
+    "year": 2026,
+    "specs": {
+      "发动机": "2.0 л турбо",
+      "综合功率": "220 л.с.",
+      "变速箱": "8-АКПП",
+      "驱动": "полный привод (понижающая передача)"
+    },
+    "image_url": "https://picsum.photos/seed/tank-300/800/450",
+    "russia_price_rub": 4490000
+  },
+  {
+    "id": "chery-tiggo8-pro",
+    "brand_cn": "奇瑞",
+    "model_cn": "瑞虎8 PRO",
+    "name_cn": "奇瑞 瑞虎8 PRO",
+    "price_cny": 126900,
+    "fuel_type": "petrol",
+    "engine_cc": 1598,
+    "power_hp": 186,
+    "year": 2026,
+    "specs": {
+      "发动机": "1.6 л турбо",
+      "综合功率": "186 л.с.",
+      "变速箱": "7-ДКП",
+      "驱动": "передний привод"
+    },
+    "image_url": "https://picsum.photos/seed/tiggo8/800/450",
+    "russia_price_rub": 3190000
+  },
+  {
+    "id": "xpeng-g6",
+    "brand_cn": "小鹏",
+    "model_cn": "G6",
+    "name_cn": "小鹏 G6",
+    "price_cny": 199900,
+    "fuel_type": "ev",
+    "engine_cc": null,
+    "power_hp": 296,
+    "year": 2026,
+    "specs": {
+      "电池": "87,5 кВт·ч",
+      "综合功率": "296 л.с.",
+      "续航": "755 км (CLTC)",
+      "加速": "5,9 с",
+      "驱动": "задний привод"
+    },
+    "image_url": "https://picsum.photos/seed/xpeng-g6/800/450",
+    "russia_price_rub": 3990000
+  }
+]
